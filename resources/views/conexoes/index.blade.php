@@ -35,7 +35,7 @@
                 <thead><tr><th>Cliente / login</th><th>IPv4</th><th>IPv6 (bloco)</th><th>MAC</th><th>Conectou</th><th>Desconectou</th><th>Tempo</th><th>Baixou / Enviou</th></tr></thead>
                 <tbody>
                 @forelse($conexoes as $c)
-                    @php $fim = $c->fim ?? now(); $seg = $c->inicio->diffInSeconds($fim); @endphp
+                    @php $fim = $c->fim ?? now(); $seg = (int) abs($c->inicio->diffInSeconds($fim)); @endphp
                     <tr>
                         <td>@if($c->cliente)<a href="{{ route('clientes.edit', $c->cliente_id) }}">{{ $c->cliente->nome }}</a><br>@endif<small style="color:#64748b;">{{ $c->login }}</small></td>
                         <td><code>{{ $c->ipv4 ?: '-' }}</code></td>

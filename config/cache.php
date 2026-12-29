@@ -105,6 +105,9 @@ return [
     |
     */
 
+    // Só dados simples no cache: nenhum objeto PHP é recriado a partir dele
+    'serializable_classes' => false,
+
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache_'),
 
 ];

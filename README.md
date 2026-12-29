@@ -39,7 +39,7 @@ O instalador faz poucas perguntas no começo (domínio, empresa, seu nome, e-mai
 
 | Parte | O que entra |
 |---|---|
-| Sistema | Nginx, MariaDB, PHP 8.1 (com SNMP para as OLTs), Composer, tabelas do banco, administrador, tarefas automáticas e HTTPS |
+| Sistema | Nginx, MariaDB, PHP 8.3 (com SNMP para as OLTs), Composer, tabelas do banco, administrador, tarefas automáticas e HTTPS |
 | WhatsApp | Docker e Evolution API, já ligados ao site (falta só ler o QR Code) |
 | TR-069 | MongoDB, Node.js e GenieACS, já ligados ao site |
 | VPN das RBs | WireGuard, OpenVPN, L2TP/IPsec e SSTP |

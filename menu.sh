@@ -80,11 +80,11 @@ senha_nova() {
     openssl rand -hex "${1:-16}"
 }
 
-# Versão do PHP: a que o site já usa; numa máquina nova, 8.1.
+# Versão do PHP: a que o site já usa; numa máquina nova, 8.3.
 php_versao() {
     local v=""
     [ -f "$NGINX_SITE" ] && v="$(grep -oE 'php[0-9]+\.[0-9]+-fpm' "$NGINX_SITE" | head -n 1 | grep -oE '[0-9]+\.[0-9]+')"
-    echo "${v:-8.1}"
+    echo "${v:-8.3}"
 }
 
 PHPV="$(php_versao)"
@@ -229,7 +229,7 @@ usuarios_no_banco() {
 preparar_repositorios() {
     apt-get -o DPkg::Lock::Timeout=300 update || return 1
     apt_instalar software-properties-common ca-certificates curl gnupg openssl sudo || return 1
-    # O Ubuntu 22.04 já traz o PHP 8.1; os mais novos precisam do repositório do Ondřej.
+    # O Ubuntu 24.04 já traz o PHP 8.3; os outros precisam do repositório do Ondřej.
     if ! apt-cache show "$PHP-cli" >/dev/null 2>&1; then
         add-apt-repository -y ppa:ondrej/php || return 1
         apt-get -o DPkg::Lock::Timeout=300 update || return 1

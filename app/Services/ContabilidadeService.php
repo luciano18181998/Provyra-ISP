@@ -76,7 +76,7 @@ class ContabilidadeService
             [$d1, $d2] = [$d2, $d1];
         }
 
-        if ($d1->diffInDays($d2) + 1 > self::MAX_DIAS) {
+        if ((int) abs($d1->diffInDays($d2)) + 1 > self::MAX_DIAS) {
             throw new RuntimeException('Escolha um período de até ' . self::MAX_DIAS . ' dias.');
         }
 
