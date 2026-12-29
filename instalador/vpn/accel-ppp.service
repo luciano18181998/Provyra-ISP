@@ -1,0 +1,14 @@
+[Unit]
+Description=Provyra ISP VPN (accel-ppp: L2TP/IPsec e SSTP)
+After=network-online.target strongswan-starter.service
+Wants=network-online.target
+
+[Service]
+ExecStartPre=/sbin/modprobe -a l2tp_ppp pppox
+# L2TP só entra se vier dentro do IPsec (senão a senha passaria aberta)
+ExecStartPre=/bin/sh -c 'iptables -C INPUT -p udp --dport 1701 -m policy --dir in --pol none -j DROP 2>/dev/null || iptables -I INPUT -p udp --dport 1701 -m policy --dir in --pol none -j DROP'
+ExecStart=/usr/sbin/accel-pppd -c /etc/accel-ppp.conf
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

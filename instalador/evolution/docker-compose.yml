@@ -1,0 +1,45 @@
+name: evolution
+services:
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.8
+    container_name: evolution_api
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "${DOMINIO}:host-gateway"
+    mem_limit: 768m
+    memswap_limit: 768m
+    networks: [evolution]
+
+  postgres:
+    image: postgres:16.16-alpine
+    container_name: evolution_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - evolution_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+    memswap_limit: 256m
+    networks: [evolution]
+
+volumes:
+  evolution_instances:
+  evolution_pgdata:
+
+networks:
+  evolution:

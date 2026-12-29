@@ -1,0 +1,32 @@
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/vendor
+.env
+.env.backup
+.env.production
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+auth.json
+npm-debug.log
+yarn-error.log
+/.fleet
+/.idea
+/.vscode
+
+# Provyra ISP: nunca enviar ao GitHub
+/storage/backups
+/public/app/*.mp4
+*.pfx
+*.p12
+*.keystore
+*.jks
+
+# Marca de cada provedor (fica só no servidor dele; o sistema usa resources/marca-padrao quando falta)
+/public/app/*
+!/public/app/.gitkeep
+/public/img/logo.png
+/public/.well-known/assetlinks.json

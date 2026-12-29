@@ -1,0 +1,273 @@
+#!/usr/bin/python3 -I
+"""
+VPN das RBs MikroTik (servidor = esta VPS).
+Tipos: wireguard (wg0), l2tp e sstp (accel-ppp; L2TP dentro do IPsec do strongSwan), openvpn (tun-provyra).
+
+O site (usuário www-data) chama via sudo, só com estes comandos:
+  provyra-wg info     -> dados públicos dos servidores (JSON)
+  provyra-wg status   -> RBs conectadas agora, por tipo (JSON)
+  provyra-wg sync     -> lê do stdin a lista de RBs (JSON) e aplica
+  provyra-wg boot     -> reaplica o WireGuard (PostUp do wg0)
+
+Tudo o que chega pelo stdin é validado aqui. O PHP-FPM roda com ProtectSystem=full
+(/etc só leitura, mesmo via sudo): o que muda fica em /var/lib/provyra-wg.
+"""
+import ipaddress
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+IFACE = "wg0"
+BASE = "/etc/wireguard/provyra-base.conf"  # [Interface] com a chave privada
+DADOS = "/var/lib/provyra-wg"
+PEERS = DADOS + "/peers.conf"          # WireGuard: RBs
+ROTAS = DADOS + "/rotas"               # WireGuard: redes atrás das RBs
+CHAP = DADOS + "/chap-secrets"         # L2TP/SSTP: usuário, senha, IP fixo
+ROTAS_PPP = DADOS + "/rotas-ppp"       # L2TP/SSTP/OpenVPN: redes por usuário (rotas criadas ao conectar)
+OVPN_USERS = DADOS + "/ovpn-users"     # OpenVPN: usuário:senha
+CCD = DADOS + "/ccd"                   # OpenVPN: IP fixo e redes por usuário
+OVPN_STATUS = "/run/openvpn-provyra/status.log"
+PSK = "/etc/provyra-vpn/ipsec.psk"
+CERT = "/etc/provyra-vpn/servidor.crt"
+LOG = "/var/log/provyra-wg.log"
+
+CHAVE = re.compile(r"[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=")
+USUARIO = re.compile(r"[A-Za-z0-9_.-]{3,32}")
+SENHA = re.compile(r"[A-Za-z0-9]{12,64}")
+
+VPN = ipaddress.ip_network("10.255.0.0/16")  # reservada para as VPNs
+REDES = {  # tipo -> (rede, IP do servidor)
+    "wireguard": None,  # vem do provyra-base.conf
+    "l2tp": (ipaddress.ip_network("10.255.1.0/24"), ipaddress.ip_address("10.255.1.1")),
+    "sstp": (ipaddress.ip_network("10.255.1.0/24"), ipaddress.ip_address("10.255.1.1")),
+    "openvpn": (ipaddress.ip_network("10.255.2.0/24"), ipaddress.ip_address("10.255.2.1")),
+}
+PORTAS = {"l2tp": 1701, "sstp": 4443, "openvpn": 1194}
+
+# Redes que nunca podem ir para o túnel (derrubariam o acesso à própria VPS)
+PROIBIDAS = [ipaddress.ip_network(n) for n in (
+    "0.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/3",
+    "172.16.0.0/12",  # docker
+)]
+
+
+def run(*cmd, entrada=None):
+    return subprocess.run(cmd, input=entrada, capture_output=True, text=True, check=True).stdout
+
+
+def erro(msg):
+    print(json.dumps({"erro": msg}))
+    sys.exit(1)
+
+
+def base():
+    texto = open(BASE).read()
+    priv = re.search(r"^PrivateKey\s*=\s*(\S+)", texto, re.M).group(1)
+    end = re.search(r"^Address\s*=\s*(\S+)", texto, re.M).group(1)
+    porta = re.search(r"^ListenPort\s*=\s*(\d+)", texto, re.M).group(1)
+    return texto, priv, ipaddress.ip_interface(end), int(porta)
+
+
+def rede_tipo(tipo):
+    if tipo == "wireguard":
+        end = base()[2]
+        return end.network, end.ip
+    return REDES[tipo]
+
+
+def redes_locais():
+    nets = []
+    for linha in run("ip", "-4", "-o", "addr", "show").splitlines():
+        m = re.search(r"inet (\S+)", linha)
+        if m:
+            n = ipaddress.ip_interface(m.group(1)).network
+            if not n.subnet_of(VPN):
+                nets.append(n)
+    return nets
+
+
+def info():
+    _, priv, end, porta = base()
+    pub = run("wg", "pubkey", entrada=priv + "\n").strip()
+    fp = run("openssl", "x509", "-in", CERT, "-noout", "-fingerprint", "-sha256").strip().split("=", 1)[-1]
+    print(json.dumps({
+        "chave_publica": pub, "porta": porta, "ip": str(end.ip), "rede": str(end.network),  # WireGuard
+        "tipos": {
+            "wireguard": {"porta": porta, "ip": str(end.ip), "rede": str(end.network), "chave_publica": pub},
+            "l2tp": {"porta": 1701, "ip": str(REDES["l2tp"][1]), "rede": str(REDES["l2tp"][0]), "ipsec_psk": open(PSK).read().strip()},
+            "sstp": {"porta": 4443, "ip": str(REDES["sstp"][1]), "rede": str(REDES["sstp"][0]), "certificado_sha256": fp},
+            "openvpn": {"porta": 1194, "ip": str(REDES["openvpn"][1]), "rede": str(REDES["openvpn"][0]), "protocolo": "tcp"},
+        },
+    }))
+
+
+def status():
+    r = {"wireguard": [], "ppp": [], "openvpn": []}
+    try:
+        for linha in run("wg", "show", IFACE, "dump").splitlines()[1:]:  # a 1ª linha é do servidor (chave privada)
+            c = linha.split("\t")
+            r["wireguard"].append({"chave": c[0], "endereco": None if c[2] == "(none)" else c[2],
+                                   "ultimo_contato": int(c[4]), "rx": int(c[5]), "tx": int(c[6])})
+    except subprocess.CalledProcessError:
+        pass
+    try:
+        saida = run("accel-cmd", "-H", "127.0.0.1", "-p", "2001", "show", "sessions", "username,ip,ifname,uptime")
+        for linha in saida.splitlines()[2:]:
+            c = [x.strip() for x in linha.split("|")]
+            if len(c) >= 4 and c[0]:
+                tipo = "sstp" if c[2].startswith("sstp") else "l2tp"
+                r["ppp"].append({"usuario": c[0], "ip": c[1], "interface": c[2], "tempo": c[3], "tipo": tipo})
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+    try:
+        for linha in open(OVPN_STATUS):
+            c = linha.rstrip("\n").split(",")
+            if c[0] == "CLIENT_LIST" and len(c) > 4:
+                r["openvpn"].append({"usuario": c[1], "endereco": c[2], "ip": c[3]})
+    except FileNotFoundError:
+        pass
+    print(json.dumps(r))
+
+
+def validar_redes(p, locais):
+    saida = []
+    for r in p.get("redes", []):
+        try:
+            n = ipaddress.ip_network(str(r), strict=False)
+        except ValueError:
+            erro(f"Rede inválida: {r}")
+        if n.version != 4 or n.prefixlen < 8 or not (n.is_private or n.subnet_of(ipaddress.ip_network("100.64.0.0/10"))):
+            erro(f"Rede não permitida: {n} (só redes privadas, /8 ou menor).")
+        if any(n.overlaps(x) for x in PROIBIDAS + locais) or n.overlaps(VPN):
+            erro(f"A rede {n} bate com uma rede desta VPS ou da VPN.")
+        saida.append(n)
+    return saida
+
+
+def sync():
+    try:
+        lista = json.loads(sys.stdin.read() or "[]")
+        assert isinstance(lista, list)
+    except Exception:
+        erro("Lista inválida.")
+
+    locais = redes_locais()
+    usadas, ips, usuarios = [], set(), set()
+    wg_blocos, wg_rotas, chap, ovpn, ppp_rotas, ccd = [], [], [], [], {}, {}
+
+    for p in lista:
+        tipo = str(p.get("tipo", "wireguard"))
+        if tipo not in REDES:
+            erro(f"Tipo de VPN inválido: {tipo}")
+        rede, ip_srv = rede_tipo(tipo)
+        try:
+            ip = ipaddress.ip_address(str(p.get("ip", "")))
+        except ValueError:
+            erro("IP da RB inválido.")
+        if ip not in rede or ip in (ip_srv, rede.network_address, rede.broadcast_address):
+            erro(f"O IP {ip} não serve para a VPN {tipo} ({rede}).")
+        if ip in ips:
+            erro(f"O IP {ip} está em duas RBs.")
+        ips.add(ip)
+
+        redes = validar_redes(p, locais)
+        for n in redes:
+            if any(n.overlaps(u) for u in usadas):
+                erro(f"A rede {n} já está em outra RB.")
+        usadas += redes
+        nome = re.sub(r"[^\w .-]", "", str(p.get("nome", "")))[:60]
+
+        if tipo == "wireguard":
+            chave = str(p.get("chave", ""))
+            if not CHAVE.fullmatch(chave):
+                erro("Chave pública inválida.")
+            permitidas = [ipaddress.ip_network(f"{ip}/32")] + redes
+            wg_blocos.append(f"\n[Peer]\n# {nome}\nPublicKey = {chave}\nAllowedIPs = {', '.join(map(str, permitidas))}\n")
+            wg_rotas += redes
+            continue
+
+        usuario, senha = str(p.get("usuario", "")), str(p.get("senha", ""))
+        if not USUARIO.fullmatch(usuario) or not SENHA.fullmatch(senha):
+            erro("Usuário ou senha da VPN inválidos.")
+        if usuario in usuarios:
+            erro(f"O usuário {usuario} está em duas RBs.")
+        usuarios.add(usuario)
+        ppp_rotas[usuario] = redes
+        if tipo in ("l2tp", "sstp"):
+            chap.append(f"{usuario} * {senha} {ip}\n")
+        else:
+            ovpn.append(f"{usuario}:{senha}\n")
+            ccd[usuario] = f"# {nome}\nifconfig-push {ip} {rede.netmask}\n" + "".join(
+                f"iroute {n.network_address} {n.netmask}\n" for n in redes)
+
+    os.makedirs(ROTAS_PPP, mode=0o700, exist_ok=True)
+    os.makedirs(CCD, mode=0o755, exist_ok=True)
+    gravar(PEERS, "".join(wg_blocos))
+    gravar(ROTAS, "".join(f"{n}\n" for n in wg_rotas))
+    gravar(CHAP, "".join(chap))
+    gravar(OVPN_USERS, "".join(ovpn))
+    sincronizar_pasta(ROTAS_PPP, {u: "".join(f"{n}\n" for n in r) for u, r in ppp_rotas.items()})
+    sincronizar_pasta(CCD, ccd, modo=0o644)
+    aplicar()
+    print(json.dumps({"ok": True, "rbs": len(lista)}))
+
+
+def sincronizar_pasta(pasta, arquivos, modo=0o600):
+    for nome in os.listdir(pasta):
+        if nome not in arquivos:
+            os.unlink(os.path.join(pasta, nome))
+    for nome, texto in arquivos.items():
+        gravar(os.path.join(pasta, nome), texto, modo)
+
+
+def gravar(caminho, texto, modo=0o600):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(caminho))
+    with os.fdopen(fd, "w") as f:
+        f.write(texto)
+    os.chmod(tmp, modo)
+    os.replace(tmp, caminho)
+
+
+def ler(caminho):
+    try:
+        return open(caminho).read()
+    except FileNotFoundError:
+        return ""
+
+
+def aplicar():
+    """Aplica no wg0 a base + as RBs salvas, e acerta as rotas do WireGuard. Também roda no boot (PostUp)."""
+    tira = run("wg-quick", "strip", IFACE)
+    run("wg", "syncconf", IFACE, "/dev/stdin", entrada=tira.rstrip() + "\n" + ler(PEERS))
+
+    atuais = set()
+    for linha in run("ip", "-4", "route", "show", "dev", IFACE, "proto", "static").splitlines():
+        atuais.add(linha.split()[0])
+    queridas = {r.strip() for r in ler(ROTAS).splitlines() if r.strip()}
+    for r in queridas - atuais:
+        run("ip", "-4", "route", "replace", r, "dev", IFACE, "proto", "static")
+    for r in atuais - queridas:
+        run("ip", "-4", "route", "del", r, "dev", IFACE, "proto", "static")
+
+
+def boot():
+    aplicar()
+    print(json.dumps({"ok": True}))
+
+
+cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+try:
+    {"info": info, "status": status, "sync": sync, "boot": boot}.get(cmd, lambda: erro("Use: info | status | sync"))()
+except subprocess.CalledProcessError as e:
+    erro((e.stderr or str(e)).strip()[:300])
+except Exception as e:  # nunca devolver traceback para o site; guarda no log
+    import traceback
+    try:
+        with open(LOG, "a") as f:
+            f.write(traceback.format_exc() + "\n")
+    except Exception:
+        pass
+    erro(f"Falha no servidor de VPN ({type(e).__name__}: {e}). Detalhes em {LOG}.")

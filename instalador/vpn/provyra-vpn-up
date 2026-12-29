@@ -1,0 +1,8 @@
+#!/bin/sh
+# accel-ppp/openvpn: quando a RB conecta, cria as rotas das redes atrás dela.  $1 = interface
+U="${PEERNAME:-$common_name}"
+case "$U" in *[!A-Za-z0-9_.-]*|"") exit 0;; esac
+F=/var/lib/provyra-wg/rotas-ppp/$U
+[ -f "$F" ] || exit 0
+while read -r R; do [ -n "$R" ] && ip -4 route replace "$R" dev "${dev:-$1}" proto static; done < "$F"
+exit 0
