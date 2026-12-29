@@ -88,86 +88,74 @@ sudo provyra
 
 ## 🚀 Principais Recursos
 
-### 👥 Gestão de Clientes
+### 👥 Clientes e planos
 
-* Cadastro de clientes
-* CPF/CNPJ
-* Endereço e localização
-* Região de atendimento
-* Plano contratado
-* Valor da mensalidade
-* Forma de pagamento
-* Data de vencimento
-* Controle de situação do cliente
+* Cadastro com CPF/CNPJ, endereço, região, plano e vencimento
+* Área do Cliente: boletos, notas fiscais, situação da internet, desbloqueio de confiança e, se você liberar, troca do nome e da senha do Wi-Fi
+* Usuários da equipe com níveis de acesso
+* Tema claro e escuro, e uso como aplicativo no celular
 
-### 📦 Planos de Internet
+### 💳 Bancos e cobrança
 
-* Cadastro de planos
-* Velocidade dos planos
-* Valores
-* Regiões atendidas
-* Controle de planos disponíveis
-* Gerenciamento pelo painel administrativo
+| Banco | Boleto | Pix no boleto | Situação |
+|---|---|---|---|
+| **Asaas** | ✅ | ✅ | Em uso real |
+| **Sicoob** | ✅ | ✅ | Em uso real |
+| **Itaú** | ✅ | ✅ | Pronto, ainda não testado com conta real |
+| **Bradesco** | ✅ | ✅ | Pronto, ainda não testado com conta real |
 
-### 💳 Integração com Asaas
+* Ligue um ou mais bancos ao mesmo tempo, em **Bancos / APIs**
+* Carnês, boletos avulsos e mensalidades em dinheiro
+* **Multa, juros e padrões** definidos em um lugar só, para todos os bancos
+* Conferência automática dos pagamentos
+* Criação automática de carnês e avisos de vencimento (você escolhe se liga)
 
-Integração com a API do **Asaas** para gerenciamento financeiro.
+> Para Sicoob, Itaú e Bradesco é preciso ter conta PJ, acesso à API liberado pelo banco e certificado digital.
 
-Recursos previstos/disponíveis conforme configuração:
+### 🧾 Nota Fiscal (NFCom modelo 62)
 
-* Cadastro de clientes
-* Geração de cobranças
-* PIX
-* Boletos
-* Consulta de pagamentos
-* Controle de vencimentos
-* Atualização do status financeiro
+* Emissão da nota de comunicação direto na SEFAZ, com certificado A1
+* Emissão automática quando o cliente paga
+* PDF e XML enviados ao cliente por e-mail ou WhatsApp
+* Arquivos do mês para a contabilidade
+* Ambiente de teste (homologação) e de produção
+* Pode ser desligada por quem ainda não tem CNPJ
 
-> As credenciais da API devem ser configuradas através do arquivo `.env` e nunca adicionadas diretamente ao código ou enviadas para o GitHub.
+> Funciona nos estados atendidos pela **SEFAZ Virtual do RS (SVRS)**. Confirme com o seu contador se é o caso do seu estado e quais impostos usar.
 
-### 📡 Integração MikroTik / RouterOS
+### 🚫 Bloqueio automático
 
-Comunicação com equipamentos **MikroTik RouterOS** para auxiliar no gerenciamento da infraestrutura do provedor.
+* Bloqueia quem está em atraso, trocando o plano do cliente na MikroTik
+* Libera sozinho quando o pagamento é confirmado
+* Desbloqueio de confiança por alguns dias
+* Página de bloqueio que você edita no painel
 
-Possibilidades de integração:
+### 📡 MikroTik / RouterOS
 
-* Monitoramento de roteadores
-* Consulta de clientes/conexões
-* Monitoramento PPPoE
-* Status de equipamentos
-* Informações da rede
-* Automação de tarefas administrativas
+* Criação e edição de PPPoE direto na RB
+* Quem está online, IP, consumo e histórico de conexões
+* Backup e restauração dos usuários PPPoE
+* VPN entre a VPS e as RBs (WireGuard, L2TP/IPsec, SSTP e OpenVPN)
 
-### 🗺️ Mapa da Rede
+### 🔦 Fibra: OLT e ONT
 
-Visualização geográfica da infraestrutura e dos clientes.
+* **ONTs por TR-069** (GenieACS): sinal, reinício, Wi-Fi e PPPoE à distância
+* **OLT Cianet GPON**: leitura do sinal das ONUs e liberação de ONT nova
+* Outras marcas de OLT podem ser cadastradas, mas ainda sem leitura automática
+* CTOs com controle de portas livres e VLANs
 
-O mapa pode ser utilizado para visualizar:
+### 💬 WhatsApp
 
-* Clientes
-* CTOs
-* Equipamentos
-* Regiões
-* Pontos da rede
-* Status dos dispositivos
-* Localização da infraestrutura
+* Conexão por QR Code (Evolution API) ou pela API oficial da Meta
+* Avisos de vencimento, bloqueio e desbloqueio
+* Envio de boleto, Pix e nota fiscal
+* Conversas com os clientes dentro do painel
 
-### 🤖 Alertas pelo Telegram
+### 🗺️ Mapa, painel e alertas
 
-Integração com **Telegram Bot** para envio automático de notificações.
-
-Exemplos:
-
-* 🔴 Equipamento offline
-* 🟢 Equipamento online novamente
-* ⚠️ Falha de comunicação
-* 📡 Problemas na rede
-* 💳 Eventos financeiros
-* 🔧 Alertas administrativos
-
-### 📊 Dashboard
-
-Painel administrativo com informações importantes do provedor, permitindo acompanhar rapidamente a operação da rede e dos clientes.
+* Mapa com clientes e CTOs
+* Painel com o resumo do provedor
+* Alertas no Telegram
 
 ---
 
@@ -252,71 +240,36 @@ php artisan serve
 
 ## 🔐 Configuração das Integrações
 
-As credenciais e tokens devem permanecer no arquivo `.env`.
+Depois de instalar, tudo é configurado **dentro do painel**, sem editar arquivos:
 
-Exemplo:
+| O que | Onde |
+|---|---|
+| Asaas, Sicoob, Itaú e Bradesco | Bancos / APIs |
+| Multa, juros e padrões | Bancos / APIs |
+| Nota fiscal e certificado A1 | Nota Fiscal (config.) |
+| MikroTik e VPN | MikroTiks |
+| OLT | OLTs |
+| TR-069 | TR-069 (config.) |
+| WhatsApp | WhatsApp (config.) |
+| Telegram, bloqueio e avisos | Configurações |
 
-```env
-ASAAS_API_KEY=
-ASAAS_URL=
-
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_CHAT_ID=
-
-MIKROTIK_HOST=
-MIKROTIK_USER=
-MIKROTIK_PASSWORD=
-MIKROTIK_PORT=
-```
-
-⚠️ **Nunca publique tokens, senhas, chaves de API ou credenciais dos seus MikroTik no GitHub.**
-
-Certifique-se de que o `.env` esteja presente no `.gitignore`.
+⚠️ **Nunca publique tokens, senhas, certificados, chaves de API nem o arquivo `.env`.**
 
 ---
 
-## 📁 Estrutura
+## 🔄 Como tudo se conecta
 
 ```text
-Provyra ISP
-│
-├── Clientes
-├── Planos
-├── Regiões
-├── CTOs
-├── Financeiro
-│   └── Asaas
-├── Rede
-│   └── MikroTik
-├── Mapa
-├── Monitoramento
-├── Telegram
-└── Administração
-```
-
----
-
-## 🔄 Arquitetura das Integrações
-
-```text
-                   ┌─────────────────┐
-                   │    Provyra ISP   │
-                   │     Laravel     │
-                   └────────┬────────┘
-                            │
-          ┌─────────────────┼─────────────────┐
-          │                 │                 │
-          ▼                 ▼                 ▼
-      💳 Asaas          📡 MikroTik       🤖 Telegram
-          │                 │                 │
-          │                 ▼                 │
-          │          Clientes / PPPoE         │
-          │          Equipamentos / RB        │
-          │                 │                 │
-          └─────────────────┼─────────────────┘
-                            │
-                            ▼
-                       🗺️ Mapa ISP
+                    Provyra ISP
+                         │
+   ┌──────────┬──────────┼──────────┬──────────┐
+   │          │          │          │          │
+ Bancos     SEFAZ     MikroTik   OLT / ONT   Avisos
+   │          │          │          │          │
+ Asaas      NFCom      PPPoE      Sinal     WhatsApp
+ Sicoob    modelo 62   Bloqueio   TR-069    Telegram
+ Itaú                  VPN        Wi-Fi     E-mail
+ Bradesco
 ```
 
 ---
