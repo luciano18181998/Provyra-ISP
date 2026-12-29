@@ -28,6 +28,34 @@ class Ont extends Model
         return $this->hasMany(Tr069Acao::class)->latest('id');
     }
 
+    /** ONUs do mesmo cliente com sinal lido agora pela OLT. */
+    public function onusNaOlt()
+    {
+        return $this->hasMany(OltOnu::class, 'cliente_id', 'cliente_id')
+            ->where('status', 'online')->whereNotNull('sinal_rx')->where('lida_em', '>=', now()->subMinutes(30));
+    }
+
+    /**
+     * Roteador sem fibra não tem sinal próprio: vale o da ONU do cliente, lido pela OLT.
+     * Com mais de uma ONU no cliente não dá para saber qual é a dele: null.
+     */
+    public function onuDoSinal(): ?OltOnu
+    {
+        return $this->sinal_rx === null && $this->cliente_id && $this->onusNaOlt->count() === 1 ? $this->onusNaOlt->first() : null;
+    }
+
+    /** Sinal RX do aparelho ou, se ele não tiver, o da ONU do cliente na OLT. */
+    public function sinalMostrado(): ?float
+    {
+        return $this->sinal_rx ?? $this->onuDoSinal()?->sinal_rx;
+    }
+
+    public function scopeSinalRuim($q)
+    {
+        return $q->where(fn ($w) => $w->where('sinal_rx', '<', -27)
+            ->orWhere(fn ($o) => $o->whereNull('sinal_rx')->has('onusNaOlt', '=', 1)->whereHas('onusNaOlt', fn ($n) => $n->where('sinal_rx', '<', -27))));
+    }
+
     /** Online = mandou sinal de vida há menos de 2,5 intervalos de inform. */
     public function online(?int $intervalo = null): bool
     {
@@ -39,11 +67,12 @@ class Ont extends Model
     /** bom | atencao | ruim | null */
     public function qualidadeSinal(): ?string
     {
-        if ($this->sinal_rx === null) {
+        $rx = $this->sinalMostrado();
+        if ($rx === null) {
             return null;
         }
 
-        return $this->sinal_rx >= -25 ? 'bom' : ($this->sinal_rx >= -27 ? 'atencao' : 'ruim');
+        return $rx >= -25 ? 'bom' : ($rx >= -27 ? 'atencao' : 'ruim');
     }
 
     public function uptimeTexto(): ?string

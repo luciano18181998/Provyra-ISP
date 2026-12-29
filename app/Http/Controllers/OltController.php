@@ -159,15 +159,44 @@ class OltController extends Controller
             return back()->with('success', "ONU {$onu->serial} sem cliente.");
         }
 
-        $clienteId = (int) strtok($texto, ' -');
-        $cliente = \App\Models\Cliente::find($clienteId);
-        if (!$cliente) {
-            return back()->with('error', 'Escolha o cliente da lista (número - nome).');
+        $cliente = $this->clienteDoTexto($texto);
+        if (is_string($cliente)) {
+            return back()->with('error', $cliente);
         }
 
         $onu->update(['cliente_id' => $cliente->id, 'vinculo_manual' => true]);
 
         return back()->with('success', "ONU {$onu->serial} ligada a {$cliente->nome}.");
+    }
+
+    /** Cliente pelo que foi digitado: "número - nome", só o número ou só o nome. Texto = motivo de não ter achado. */
+    private function clienteDoTexto(string $texto): \App\Models\Cliente|string
+    {
+        if (preg_match('/^(\d+)(\s*-.*)?$/su', $texto, $m)) {
+            return \App\Models\Cliente::find((int) $m[1]) ?? "Não achei o cliente número {$m[1]}.";
+        }
+
+        // Sem diferença de acento, maiúscula ou espaço sobrando
+        $limpo = fn ($t) => trim(preg_replace('/[^a-z0-9]+/', ' ', \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii((string) $t))));
+        $busca = $limpo($texto);
+        if ($busca === '') {
+            return 'Digite o nome do cliente.';
+        }
+
+        $todos = \App\Models\Cliente::orderBy('nome')->get(['id', 'nome']);
+        $achados = $todos->filter(fn ($c) => $limpo($c->nome) === $busca);
+        if ($achados->isEmpty()) {
+            $palavras = explode(' ', $busca);
+            $achados = $todos->filter(fn ($c) => !array_diff($palavras, explode(' ', $limpo($c->nome))));
+        }
+
+        if ($achados->count() === 1) {
+            return \App\Models\Cliente::find($achados->first()->id);
+        }
+
+        return $achados->isEmpty()
+            ? "Não achei cliente com o nome \"{$texto}\"."
+            : 'Tem mais de um cliente com esse nome: ' . $achados->take(5)->map(fn ($c) => $c->id . ' - ' . trim($c->nome))->implode('; ') . '. Digite o número dele.';
     }
 
     /** "Buscar ONUs novas": autofind por Telnet. Só consulta. Usa usuário e senha do cadastro da OLT. */
@@ -199,8 +228,8 @@ class OltController extends Controller
             return back()->with('error', 'Serial inválido. Não conectei na OLT.');
         }
         $cliente = null;
-        if (trim($d['cliente'] ?? '') !== '' && !($cliente = \App\Models\Cliente::find((int) strtok(trim($d['cliente']), ' -')))) {
-            return back()->with('error', 'Escolha o cliente da lista (número - nome). Não conectei na OLT.');
+        if (trim($d['cliente'] ?? '') !== '' && is_string($cliente = $this->clienteDoTexto(trim($d['cliente'])))) {
+            return back()->with('error', $cliente . ' Não conectei na OLT.');
         }
 
         $quem = 'usuário ' . auth()->id() . ' (' . auth()->user()->name . ')';

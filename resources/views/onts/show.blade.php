@@ -25,7 +25,7 @@
                 {{ $on ? 'Online' : 'Offline' }}
             </h3>
             <table class="table" style="margin:0;">
-                <tr><th>Sinal RX</th><td>@if($q)<strong style="color:{{ $cor[$q] }};font-size:18px;">{{ number_format($ont->sinal_rx, 2, ',', '.') }} dBm</strong>@else não informado pela ONT @endif</td></tr>
+                <tr><th>Sinal RX</th><td>@if($q)<strong style="color:{{ $cor[$q] }};font-size:18px;">{{ number_format($ont->sinalMostrado(), 2, ',', '.') }} dBm</strong>@if($onu = $ont->onuDoSinal())<br><small style="color:#64748b;">lido pela OLT, na ONU {{ $onu->serial }} (PON {{ $onu->pon }}, posição {{ $onu->onu }}). Este aparelho não informa sinal próprio.</small>@endif @else não informado pela ONT @endif</td></tr>
                 <tr><th>Sinal TX</th><td>{{ $ont->sinal_tx !== null ? number_format($ont->sinal_tx, 2, ',', '.') . ' dBm' : '-' }}</td></tr>
                 <tr><th>Equipamento</th><td>{{ $ont->fabricante }} {{ $ont->modelo }}</td></tr>
                 <tr><th>Serial</th><td>{{ $ont->serial }}</td></tr>

@@ -22,7 +22,7 @@ class OntController extends Controller
         $filtro = (string) $request->query('filtro', '');
         $limite = now()->subSeconds((int) ($config->intervalo_inform * 2.5));
 
-        $q = Ont::with('cliente:id,nome');
+        $q = Ont::with(['cliente:id,nome', 'onusNaOlt']);
 
         if ($busca !== '') {
             $like = '%' . addcslashes(mb_substr($busca, 0, 80), '%_\\') . '%';
@@ -34,7 +34,7 @@ class OntController extends Controller
         match ($filtro) {
             'online' => $q->where('ultimo_inform', '>=', $limite),
             'offline' => $q->where(fn ($w) => $w->whereNull('ultimo_inform')->orWhere('ultimo_inform', '<', $limite)),
-            'sinal_ruim' => $q->where('sinal_rx', '<', -27),
+            'sinal_ruim' => $q->sinalRuim(),
             'sem_cliente' => $q->whereNull('cliente_id'),
             default => null,
         };
@@ -44,7 +44,7 @@ class OntController extends Controller
         $resumo = [
             'total' => Ont::count(),
             'online' => Ont::where('ultimo_inform', '>=', $limite)->count(),
-            'ruim' => Ont::where('sinal_rx', '<', -27)->count(),
+            'ruim' => Ont::sinalRuim()->count(),
             'sem_cliente' => Ont::whereNull('cliente_id')->count(),
         ];
 

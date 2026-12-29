@@ -57,7 +57,7 @@
                         <td>{!! $o->cliente ? e($o->cliente->nome) : '<span style="color:#f59e0b;">sem cliente</span>' !!}</td>
                         <td>{{ $o->fabricante }} {{ $o->modelo }}<br><small style="color:#64748b;">{{ $o->serial }}</small></td>
                         <td>{{ $o->pppoe_usuario ?? '-' }}<br><small style="color:#64748b;">{{ $o->ip_wan }}</small></td>
-                        <td>@if($q)<strong style="color:{{ $cor[$q] }};">{{ number_format($o->sinal_rx, 2, ',', '.') }} dBm</strong>@else - @endif</td>
+                        <td>@if($q)<strong style="color:{{ $cor[$q] }};">{{ number_format($o->sinalMostrado(), 2, ',', '.') }} dBm</strong>@if($onu = $o->onuDoSinal())<br><small style="color:#64748b;">pela OLT · PON {{ $onu->pon }}/{{ $onu->onu }}</small>@endif @else - @endif</td>
                         <td><small>{{ \Illuminate\Support\Str::limit($o->ssids, 40) ?: '-' }}</small></td>
                         <td>{{ $o->ultimo_inform ? $o->ultimo_inform->timezone('America/Sao_Paulo')->format('d/m H:i') : '-' }}</td>
                         <td><a class="btn btn-sm btn-primary" href="{{ route('onts.show', $o->id) }}"><i class="fas fa-cog"></i> Gerenciar</a></td>

@@ -25,6 +25,11 @@ class ResetPasswordController extends Controller
             'token' => 'required',
             'email' => 'required|email',
             'password' => 'required|confirmed|min:6',
+        ], [
+            'email.*' => 'Informe um e-mail válido.',
+            'password.required' => 'Digite a nova senha.',
+            'password.confirmed' => 'As duas senhas não são iguais. Digite de novo.',
+            'password.min' => 'A senha precisa ter pelo menos 6 caracteres.',
         ]);
 
         $status = Password::reset(
@@ -54,8 +59,10 @@ class ResetPasswordController extends Controller
                 );
         }
 
-        return back()->withErrors([
-            'email' => __($status),
+        return back()->withInput($request->only('email'))->withErrors([
+            'email' => $status === Password::RESET_THROTTLED
+                ? 'Muitas tentativas. Espere um pouco e tente de novo.'
+                : 'Este link não vale mais ou já foi usado. Peça outro link.',
         ]);
     }
 }
