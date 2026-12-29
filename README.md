@@ -332,6 +332,20 @@ Antes de publicar ou utilizar o sistema em produção:
 
 ---
 
+## 💙 Apoie o projeto
+
+O Provyra ISP ajudou o seu provedor? Doe qualquer valor por Pix. A doação é opcional.
+
+**Chave Pix (aleatória):**
+
+```text
+ce262a27-1cb6-46aa-a6ac-66a829848184
+```
+
+Antes de confirmar, confira o nome de quem recebe: **HYZERNET**
+
+---
+
 ## 📄 Licença
 
 **Uso grátis, sem revenda.** Você pode usar, adaptar e repassar de graça. Não pode vender, alugar nem cobrar pelo acesso ao sistema.
