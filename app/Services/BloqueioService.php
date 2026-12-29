@@ -290,9 +290,8 @@ class BloqueioService
 
         $anterior = $secret[0]['profile'] ?? null;
 
-        $client->query(
-            (new Query('/ppp/secret/set'))->equal('.id', $secret[0]['.id'])->equal('profile', $perfil)
-        )->read();
+        // Confere a resposta: a RB recusa (ex.: perfil que não existe) sem gerar exceção
+        PppoeRbService::ler($client, (new Query('/ppp/secret/set'))->equal('.id', $secret[0]['.id'])->equal('profile', $perfil));
 
         foreach ($client->query((new Query('/ppp/active/print'))->where('name', $pppoe->usuario))->read() as $ativo) {
             $client->query((new Query('/ppp/active/remove'))->equal('.id', $ativo['.id']))->read();

@@ -78,7 +78,7 @@
                     <label for="rb_plano_id">Plano <span class="required">*</span></label>
                     <select name="rb_plano_id" id="rb_plano_id" class="form-control" required>
                         @foreach($rbplanos as $plano)
-                            <option value="{{ $plano->id }}" {{ $pppoe->rb_plano_id == $plano->id ? 'selected' : '' }}>
+                            <option value="{{ $plano->id }}" {{ old("rb_plano_id", $pppoe->rb_plano_id) == $plano->id ? 'selected' : '' }}>
                                 {{ $plano->nome }}
                             </option>
                         @endforeach
@@ -131,6 +131,11 @@
                     <input type="text" id="status" class="form-control" value="{{ $pppoe->status }}" readonly>
                 </div>
             </div>
+
+            <label style="display:flex; gap:8px; align-items:center; margin:4px 0 14px; cursor:pointer;">
+                <input type="checkbox" name="reconectar" value="1" {{ old('reconectar') ? 'checked' : '' }}>
+                <span>Reconectar o cliente agora, para o plano novo já valer (a internet dele cai por alguns segundos)</span>
+            </label>
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-success">

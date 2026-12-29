@@ -11,6 +11,8 @@ use App\Models\Mikrotik;
 use App\Models\RBPlano;
 use App\Models\Vlan;
 use App\Models\Cto;
+use App\Models\Configuracao;
+use App\Services\PppoeRbService;
 
 use RouterOS\Client;
 use RouterOS\Query;
@@ -56,6 +58,50 @@ class PppoeController extends Controller
             && in_array((int) $request->porta_cto, $this->portasOcupadas($ignorar)[(int) $request->cto_id] ?? [], true);
     }
 
+    /** O mesmo login em dois cadastros faria um mexer no outro dentro da RB. */
+    private function loginRepetido(Request $request, ?int $ignorar = null): ?string
+    {
+        $outro = Pppoe::with('cliente')->where('usuario', $request->usuario)->where('mikrotik_id', $request->mikrotik_id)
+            ->when($ignorar, fn ($q) => $q->where('id', '!=', $ignorar))->first();
+
+        return $outro ? 'O login ' . $request->usuario . ' já está cadastrado no site para ' . ($outro->cliente->nome ?? 'outro cliente') . '.' : null;
+    }
+
+    private function gravarNaRb(Request $request, string $loginAtual): array
+    {
+        $plano = RBPlano::findOrFail($request->rb_plano_id);
+        $cliente = Cliente::find($request->cliente_id);
+
+        $r = app(PppoeRbService::class)->gravar(
+            Mikrotik::findOrFail($request->mikrotik_id),
+            $loginAtual,
+            (string) $request->usuario,
+            (string) $request->senha,
+            (string) $plano->nome,
+            $cliente?->bloqueado ? (Configuracao::first()->plano_bloqueio ?? null) : null,
+            $request->boolean('reconectar')
+        );
+        if ($r['bloqueado']) {
+            $cliente->update(['perfil_anterior' => $plano->nome]); // ao desbloquear, já volta no plano novo
+        }
+
+        return $r;
+    }
+
+    private function avisoRb(array $r, Request $request): string
+    {
+        $plano = RBPlano::find($request->rb_plano_id)->nome ?? '';
+        $aviso = $r['desativado'] ? ' Atenção: este login está desativado na RB.' : '';
+        if ($r['bloqueado']) {
+            return $aviso . ' O cliente está bloqueado: o plano novo entra quando ele for desbloqueado.';
+        }
+        if ($r['reconectado']) {
+            return $aviso . ' A conexão foi derrubada para entrar com os dados novos.';
+        }
+
+        return $aviso . (!$r['criado'] && $r['perfil_antes'] !== $plano ? ' O plano novo vale quando o cliente reconectar.' : '');
+    }
+
     public function store(Request $request)
     {
         if ($this->portaOcupada($request)) {
@@ -65,54 +111,14 @@ class PppoeController extends Controller
             );
         }
 
-        $mikrotik = Mikrotik::findOrFail(
-            $request->mikrotik_id
-        );
-
-        $plano = RBPlano::findOrFail(
-            $request->rb_plano_id
-        );
+        if ($erro = $this->loginRepetido($request)) {
+            return back()->withInput()->with('error', $erro);
+        }
 
         try {
-
-            $client = new Client([
-                'host' => $mikrotik->ip,
-                'user' => $mikrotik->usuario,
-                'pass' => $mikrotik->senha,
-                'port' => $mikrotik->porta,
-            ]);
-
-            $query = new Query('/ppp/secret/add');
-
-            $query->equal(
-                'name',
-                $request->usuario
-            );
-
-            $query->equal(
-                'password',
-                $request->senha
-            );
-
-            $query->equal(
-                'service',
-                'pppoe'
-            );
-
-            $query->equal(
-                'profile',
-                $plano->nome
-            );
-
-            $client->query($query)->read();
-
+            $r = $this->gravarNaRb($request, (string) $request->usuario);
         } catch (\Exception $e) {
-
-            return back()->with(
-                'error',
-                'Erro MikroTik: ' .
-                $e->getMessage()
-            );
+            return back()->withInput()->with('error', 'PPPoE não foi salvo. Erro MikroTik: ' . $e->getMessage());
         }
 
         Pppoe::create([
@@ -131,7 +137,7 @@ class PppoeController extends Controller
             ->route('pppoes.index')
             ->with(
                 'success',
-                'PPPoE criado com sucesso.'
+                ($r['criado'] ? 'PPPoE criado no site e na RB.' : 'Este login já existia na RB: senha e plano foram atualizados lá, e ele foi salvo no site.') . $this->avisoRb($r, $request)
             );
     }
 
@@ -170,63 +176,14 @@ class PppoeController extends Controller
         return back()->withInput()->with('error', 'Esta porta da CTO já está ocupada. Escolha outra.');
     }
 
+    if ($erro = $this->loginRepetido($request, $pppoe->id)) {
+        return back()->withInput()->with('error', $erro);
+    }
+
     try {
-
-        $mikrotik = Mikrotik::findOrFail(
-            $request->mikrotik_id
-        );
-
-        $plano = RBPlano::findOrFail(
-            $request->rb_plano_id
-        );
-
-        $client = new Client([
-            'host' => $mikrotik->ip,
-            'user' => $mikrotik->usuario,
-            'pass' => $mikrotik->senha,
-            'port' => $mikrotik->porta,
-        ]);
-
-        $query = new Query('/ppp/secret/print');
-        $query->where('name', $pppoe->usuario);
-
-        $secret = $client->query($query)->read();
-
-        if (!empty($secret)) {
-
-            $updateSecret = new Query('/ppp/secret/set');
-
-            $updateSecret->equal(
-                '.id',
-                $secret[0]['.id']
-            );
-
-            $updateSecret->equal(
-                'name',
-                $request->usuario
-            );
-
-            $updateSecret->equal(
-                'password',
-                $request->senha
-            );
-
-            $updateSecret->equal(
-                'profile',
-                $plano->nome
-            );
-
-            $client->query($updateSecret)->read();
-        }
-
+        $r = $this->gravarNaRb($request, (string) $pppoe->usuario);
     } catch (\Exception $e) {
-
-        return redirect()
-            ->route('pppoes.index')
-            ->with(
-                'error',
-                'Erro MikroTik: ' . $e->getMessage()
-            );
+        return back()->withInput()->with('error', 'Nada foi alterado. Erro MikroTik: ' . $e->getMessage());
     }
 
     $pppoe->update([
@@ -244,7 +201,7 @@ class PppoeController extends Controller
         ->route('pppoes.index')
         ->with(
             'success',
-            'PPPoE atualizado na MikroTik e no banco.'
+            ($r['criado'] ? 'PPPoE não estava na RB: foi criado lá e atualizado no site.' : 'PPPoE atualizado na RB e no site.') . $this->avisoRb($r, $request)
         );
 
 
@@ -284,7 +241,7 @@ class PppoeController extends Controller
                 $secret[0]['.id']
             );
 
-            $client->query($remove)->read();
+            PppoeRbService::ler($client, $remove);
         }
 
     } catch (\Exception $e) {
