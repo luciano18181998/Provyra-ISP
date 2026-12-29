@@ -1,0 +1,51 @@
+LICENÇA DE USO PROVYRA ISP - USO GRATUITO, SEM REVENDA
+Versão 1.0 - 29/12/2026
+
+Copyright (c) 2026 autor do projeto Provyra ISP
+https://github.com/luciano18181998/Provyra-ISP
+
+Ao instalar, copiar, modificar ou usar este sistema, você concorda com esta licença.
+
+1. O QUE PODE, SEM PAGAR NADA
+   a) Usar o sistema no seu provedor de internet, inclusive com fins lucrativos
+      (cobrar seus assinantes, emitir boletos, notas etc.).
+   b) Instalar em quantas máquinas o seu provedor precisar.
+   c) Estudar e modificar o código para o seu uso.
+   d) Repassar o sistema a outras pessoas, modificado ou não, desde que de graça
+      e junto com esta licença.
+   e) Contratar alguém, ou ser contratado, para instalar, configurar, adaptar ou
+      dar suporte. Pode-se cobrar pelo trabalho, nunca pelo sistema.
+
+2. O QUE NÃO PODE
+   a) Vender, revender, alugar ou licenciar o sistema por dinheiro ou outra
+      vantagem, inteiro ou em parte, modificado ou não, com este ou outro nome.
+   b) Cobrar mensalidade, assinatura ou taxa de outros para acessar ou usar o
+      sistema, inclusive hospedado na internet (SaaS).
+   c) Incluir o sistema, ou parte dele, em produto ou pacote vendido.
+   d) Retirar esta licença ou os avisos de autoria.
+   e) Dizer que o sistema é de sua autoria.
+
+3. NOME E MARCA
+   Esta licença não dá direito sobre o nome e o logotipo "Provyra ISP". Quem
+   repassar uma versão modificada deve avisar que ela foi modificada.
+
+4. PROGRAMAS DE TERCEIROS
+   Bibliotecas e programas de terceiros usados pelo sistema (Laravel e outros)
+   continuam com as licenças dos seus autores, que esta licença não altera.
+
+5. SEM GARANTIA
+   O sistema é entregue "como está", sem garantia de qualquer tipo. Quem instala
+   é responsável pelos seus dados, backups, segurança, cobranças, notas fiscais
+   e obrigações legais. Até o limite permitido pela lei, o autor não responde por
+   prejuízos causados pelo uso ou pela falta de funcionamento do sistema.
+
+6. FIM DA LICENÇA
+   Quem descumprir esta licença perde o direito de usar, copiar e repassar o
+   sistema. O direito volta se o problema for corrigido em até 30 dias após o
+   aviso do autor.
+
+7. OUTROS USOS
+   Para vender, revender ou qualquer uso não permitido aqui, é preciso
+   autorização por escrito do autor.
+
+Esta licença é regida pelas leis do Brasil.

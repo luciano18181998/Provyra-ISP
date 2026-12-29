@@ -367,6 +367,13 @@ Antes de publicar ou utilizar o sistema em produção:
 
 ---
 
+## 📄 Licença
+
+**Uso grátis, sem revenda.** Você pode usar, adaptar e repassar de graça. Não pode vender, alugar nem cobrar pelo acesso ao sistema.
+Cobrar pelo trabalho de instalar ou dar suporte pode. O texto completo está no arquivo [LICENSE](LICENSE).
+
+---
+
 ### 🌐 Provyra ISP
 
 **Gestão, rede, financeiro e monitoramento do seu provedor em um só lugar.**

@@ -7,7 +7,7 @@
         "provedor",
         "mikrotik"
     ],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.3",
         "chillerlan/php-qrcode": "^5.0",
