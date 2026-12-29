@@ -81,6 +81,7 @@ sudo provyra
 
 * **Atualizar** faz backup do banco antes e para se houver trabalho nesta máquina que não foi enviado ao GitHub.
 * **Backup** guarda o banco e o arquivo `.env` em `/var/backups/provyra`. Os dois são necessários: a chave do `.env` abre as senhas guardadas no banco. Copie-os também para fora do servidor.
+* **Senhas** dos MikroTik e dos PPPoE ficam criptografadas no banco. Nunca troque nem perca a `APP_KEY` do `.env`: sem ela, essas senhas não abrem mais.
 * O certificado HTTPS se renova sozinho.
 
 ---

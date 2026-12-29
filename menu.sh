@@ -721,6 +721,15 @@ restaurar_banco() {
         artisan migrate --force || true
         limpar_e_guardar_cache >/dev/null || true
         echo "Banco restaurado."
+        # As senhas do banco só abrem com a chave (APP_KEY) da época do backup
+        local env_antigo="${arquivo%.sql}.env" chave_antiga=""
+        [ -f "$env_antigo" ] && chave_antiga="$(grep -m1 '^APP_KEY=' "$env_antigo" | cut -d= -f2- | tr -d "\"'\r")"
+        if [ -z "$chave_antiga" ]; then
+            echo "ATENÇÃO: não achei o .env deste backup. Se ele veio de outra máquina, as senhas dos MikroTik e PPPoE não vão abrir."
+        elif [ "$chave_antiga" != "$(ler_env APP_KEY)" ]; then
+            echo "ATENÇÃO: este backup usa outra chave (APP_KEY). Copie a linha APP_KEY de $env_antigo"
+            echo "para $APP_DIR/.env e use a opção 6 (Reparar). Sem isso, as senhas dos MikroTik e PPPoE não abrem."
+        fi
     else
         echo "Falha ao restaurar o banco."
     fi

@@ -23,6 +23,12 @@ class Pppoe extends Model
         'status'
     ];
 
+    protected $hidden = ['senha'];
+
+    protected $casts = [
+        'senha' => \App\Casts\SenhaCriptografada::class,
+    ];
+
     public function cliente()
     {
         return $this->belongsTo(Cliente::class);

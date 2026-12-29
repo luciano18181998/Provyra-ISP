@@ -27,6 +27,7 @@ class Mikrotik extends Model
     protected $hidden = ['senha', 'vpn_chave_privada', 'vpn_senha', 'vpn_pendente'];
 
     protected $casts = [
+        'senha' => \App\Casts\SenhaCriptografada::class,
         'vpn_chave_privada' => 'encrypted',
         'vpn_senha' => 'encrypted',
         'vpn_pendente' => 'encrypted:array',
