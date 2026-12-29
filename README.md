@@ -133,9 +133,20 @@ sudo provyra
 ### 📡 MikroTik / RouterOS
 
 * Criação e edição de PPPoE direto na RB
-* Quem está online, IP, consumo e histórico de conexões
+* Quem está online, atualizado sozinho
 * Backup e restauração dos usuários PPPoE
 * VPN entre a VPS e as RBs (WireGuard, L2TP/IPsec, SSTP e OpenVPN)
+
+### 🧭 Registro de conexões (log de IP)
+
+* Guarda quem usou cada IP, com início e fim da conexão: IPv4, CGNAT e IPv6
+* **"Quem era?"**: informe IP, porta, data e hora e veja qual cliente estava conectado, para responder a ofícios
+* Leitura automática das MikroTik a cada minuto, sem instalar nada na RB
+* Guarda por 1 ano e 10 dias (o Marco Civil da Internet pede 1 ano) e depois apaga sozinho
+* Consumo por cliente, por dia e por hora
+* Cadastro de CGNAT, IP fixo e redirecionamento de portas
+
+> Para achar o cliente pelo IP público do CGNAT, as regras cadastradas no painel precisam ser iguais às da MikroTik.
 
 ### 🔦 Fibra: OLT e ONT
 
@@ -248,6 +259,7 @@ Depois de instalar, tudo é configurado **dentro do painel**, sem editar arquivo
 | Multa, juros e padrões | Bancos / APIs |
 | Nota fiscal e certificado A1 | Nota Fiscal (config.) |
 | MikroTik e VPN | MikroTiks |
+| Registro de conexões e CGNAT | Conexões (IP / consumo) |
 | OLT | OLTs |
 | TR-069 | TR-069 (config.) |
 | WhatsApp | WhatsApp (config.) |
