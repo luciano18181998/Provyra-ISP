@@ -9,6 +9,13 @@
             @unless($primeiro)
                 <label for="atual">Senha atual</label>
                 <input type="password" id="atual" name="atual" required autocomplete="current-password">
+            @else
+                @unless($temTelefone)
+                    <p class="muted"><b>Seu cadastro está sem telefone.</b> Fale com a gente para atualizar antes de criar a senha.</p>
+                @endunless
+                <label for="telefone">4 últimos números do seu telefone</label>
+                <input type="text" id="telefone" name="telefone" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" value="{{ old('telefone') }}">
+                <p class="muted" style="margin:4px 0 0;">É o telefone que está no seu cadastro, para confirmar que é você.</p>
             @endunless
             <label for="nova">Senha nova</label>
             <input type="password" id="nova" name="nova" required minlength="8" maxlength="100" autocomplete="new-password">

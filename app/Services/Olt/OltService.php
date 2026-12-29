@@ -42,7 +42,7 @@ class OltService
     private function testarSnmp(Olt $olt): array
     {
         if (!extension_loaded('snmp')) {
-            return ['ok' => false, 'msg' => 'O servidor está sem a extensão SNMP do PHP (php8.1-snmp).'];
+            return ['ok' => false, 'msg' => 'O servidor está sem a extensão SNMP do PHP (php-snmp).'];
         }
         if (!$olt->snmp_community) {
             return ['ok' => false, 'msg' => 'Informe a community SNMP no cadastro.'];

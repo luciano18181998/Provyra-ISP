@@ -42,11 +42,11 @@
         <input type="email" id="email" name="email" value="{{ old('email', $email) }}" required autocomplete="username" autocapitalize="none" @if($email) readonly @endif>
 
         <label for="password">Nova senha</label>
-        <input type="password" id="password" name="password" required minlength="6" autocomplete="new-password">
-        <p class="dica">Pelo menos 6 caracteres.</p>
+        <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password">
+        <p class="dica">Pelo menos 8 caracteres, com letra e número.</p>
 
         <label for="password_confirmation">Repita a nova senha</label>
-        <input type="password" id="password_confirmation" name="password_confirmation" required minlength="6" autocomplete="new-password">
+        <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8" autocomplete="new-password">
 
         <button type="submit">Salvar nova senha</button>
     </form>

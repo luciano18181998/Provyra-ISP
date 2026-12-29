@@ -115,7 +115,7 @@
                                                 <i class="fas fa-sync-alt"></i>
                                             </a>
 
-                                            @if($parcela->status != 'RECEIVED' && $parcela->status != 'CANCELED')
+                                            @if($parcela->status != 'RECEIVED' && $parcela->status != 'CANCELED' && \App\Support\Permissao::financeiro())
                                                 <form action="{{ route('carnes.confirmar', $parcela->id) }}" method="POST" style="display:inline;">
                                                     @csrf
                                                     <button type="submit" class="btn btn-sm btn-success" title="Confirmar pagamento" onclick="return confirm('Confirmar pagamento em dinheiro desta parcela?')">

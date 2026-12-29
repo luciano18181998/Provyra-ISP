@@ -28,7 +28,8 @@ use Throwable;
  * Área do Cliente (pública, sessão própria, separada do login da equipe).
  *
  * - Entra com e-mail ou usuário PPPoE + senha. Enquanto o cliente não cria
- *   a senha dele, a senha é o CPF/CNPJ (só números) e ele é obrigado a criar uma no 1º acesso.
+ *   a senha dele, a senha é o CPF/CNPJ (só números) e ele é obrigado a criar uma no 1º acesso,
+ *   confirmando os 4 últimos números do telefone do cadastro (só o CPF não basta).
  * - Limite de erros: 5 por login a cada 15 min e 20 por IP. Mensagem de erro genérica.
  * - Sessão expira após 30 min sem uso. Nenhuma URL tem ID de boleto; nota/PDF conferem o dono.
  *   "Manter conectado neste aparelho" (app): cookie criptografado de 30 dias que deixa de valer
@@ -410,6 +411,7 @@ JS;
             'config' => $this->config(),
             'cliente' => $c,
             'primeiro' => (bool) $request->session()->get(self::SESSAO . '.trocar'),
+            'temTelefone' => $this->finalTelefone($c) !== null,
         ]);
     }
 
@@ -422,14 +424,35 @@ JS;
 
         $request->validate([
             'atual' => $primeiro ? 'nullable' : 'required|string|max:100',
+            'telefone' => $primeiro ? 'required|digits:4' : 'nullable',
             'nova' => 'required|string|min:8|max:100|confirmed',
         ], [
+            'telefone.*' => 'Digite os 4 últimos números do telefone que está no seu cadastro.',
             'nova.min' => 'A senha nova precisa ter pelo menos 8 caracteres.',
             'nova.confirmed' => 'A confirmação não é igual à senha nova.',
         ]);
 
         if (!$primeiro && !$this->senhaConfere($c, (string) $request->atual)) {
             return back()->withErrors(['atual' => 'A senha atual não confere.']);
+        }
+
+        if ($primeiro) {
+            $chave = 'portal:telefone:' . $c->id;
+            $final = $this->finalTelefone($c);
+
+            if ($final === null) {
+                return back()->withErrors(['telefone' => 'Seu cadastro está sem telefone. Fale com a gente para atualizar e depois crie a senha.']);
+            }
+            if (RateLimiter::tooManyAttempts($chave, 5)) {
+                return back()->withErrors(['telefone' => 'Muitas tentativas. Tente de novo mais tarde ou fale com a gente.']);
+            }
+            if (!hash_equals($final, (string) $request->telefone)) {
+                RateLimiter::hit($chave, 24 * 3600);
+                Log::notice('Área do Cliente: telefone não confere no 1º acesso', ['cliente' => $c->id, 'ip' => $request->ip()]);
+
+                return back()->withErrors(['telefone' => 'Não confere com o telefone do seu cadastro. Se você trocou de número, fale com a gente.']);
+            }
+            RateLimiter::clear($chave);
         }
 
         $doc = preg_replace('/\D/', '', (string) $c->cpf);
@@ -496,6 +519,14 @@ JS;
         $pppoe = Pppoe::where('usuario', $login)->first();
 
         return $pppoe ? Cliente::find($pppoe->cliente_id) : null;
+    }
+
+    /** 4 últimos números do telefone do cadastro, ou null se não há telefone. */
+    private function finalTelefone(Cliente $c): ?string
+    {
+        $n = preg_replace('/\D/', '', (string) $c->telefone);
+
+        return strlen($n) >= 8 ? substr($n, -4) : null;
     }
 
     private function senhaConfere(Cliente $c, string $senha): bool

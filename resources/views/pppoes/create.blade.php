@@ -31,7 +31,7 @@
             </div>
         @endif
 
-        <form action="{{ route('pppoes.store') }}" method="POST">
+        <form action="{{ route('pppoes.store') }}" method="POST" autocomplete="off">
             @csrf
 
             <div class="form-row">
@@ -40,21 +40,26 @@
                     <select name="cliente_id" id="cliente_id" class="form-control" required>
                         <option value="">Selecione</option>
                         @foreach($clientes as $cliente)
-                            <option value="{{ $cliente->id }}" {{ old('cliente_id') == $cliente->id ? 'selected' : '' }}>
-                                {{ $cliente->nome }} - CPF {{ $cliente->cpf }}
-                            </option>
+                            <option value="{{ $cliente->id }}" {{ old('cliente_id') == $cliente->id ? 'selected' : '' }}>{{ $cliente->nome }} - CPF {{ $cliente->cpf }}{{ $cliente->pppoe_count ? ' - já tem PPPoE' : '' }}</option>
                         @endforeach
                     </select>
+                    <small style="color:#64748b;">
+                        @if($todos)
+                            Mostrando todos. <a href="{{ route('pppoes.create') }}">Só quem ainda não tem PPPoE</a>
+                        @else
+                            {{ $clientes->count() }} clientes sem PPPoE. É um segundo ponto? <a href="{{ route('pppoes.create', ['todos' => 1]) }}">Mostrar todos</a>
+                        @endif
+                    </small>
                 </div>
 
                 <div class="form-group">
                     <label for="usuario">Usuário PPPoE <span class="required">*</span></label>
-                    <input type="text" name="usuario" id="usuario" class="form-control" value="{{ old('usuario') }}" required>
+                    <input type="text" name="usuario" id="usuario" class="form-control" value="{{ old('usuario') }}" required autocomplete="off" autocapitalize="none" spellcheck="false">
                 </div>
 
                 <div class="form-group">
                     <label for="senha">Senha PPPoE <span class="required">*</span></label>
-                    <input type="text" name="senha" id="senha" class="form-control" value="{{ old('senha') }}" required>
+                    <input type="text" name="senha" id="senha" class="form-control" value="{{ old('senha') }}" required autocomplete="off" autocapitalize="none" spellcheck="false">
                 </div>
             </div>
 

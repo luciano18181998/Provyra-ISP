@@ -204,33 +204,6 @@ Route::middleware([
     Route::post('/configuracao/telegram/teste', [ConfiguracaoController::class, 'testarTelegram'])
         ->middleware('throttle:5,1')
         ->name('configuracao.telegram.teste');
-        
-    Route::get('/carnes', [AsaasCarneController::class, 'index'])
-        ->name('carnes.index');
-
-    Route::get('/carnes/create', [AsaasCarneController::class, 'create'])
-        ->name('carnes.create');
-
-    Route::post('/carnes', [AsaasCarneController::class, 'store'])
-        ->name('carnes.store');
-
-    Route::get('/carnes/{id}', [AsaasCarneController::class, 'show'])
-        ->name('carnes.show');
-
-    Route::get('/carnes/{id}/atualizar', [AsaasCarneController::class, 'atualizar'])
-        ->name('carnes.atualizar');
-
-    Route::get('/carnes/{id}/baixar', [AsaasCarneController::class, 'baixar'])
-        ->name('carnes.baixar');
-
-    Route::post('/carnes/{id}/confirmar-pagamento', [AsaasCarneController::class, 'confirmarPagamento'])
-        ->name('carnes.confirmar');
-
-    Route::delete('/carnes/{id}/cancelar-parcela', [AsaasCarneController::class, 'cancelarParcela'])
-        ->name('carnes.cancelarParcela');
-
-    Route::delete('/carnes/{id}', [AsaasCarneController::class, 'destroy'])
-        ->name('carnes.destroy');
 });
 
 Route::middleware([
@@ -261,14 +234,17 @@ Route::middleware([
     Route::get('/carnes/{id}/baixar', [AsaasCarneController::class, 'baixar'])
         ->name('carnes.baixar');
 
-    Route::post('/carnes/{id}/confirmar-pagamento', [AsaasCarneController::class, 'confirmarPagamento'])
-        ->name('carnes.confirmar');
+    // Baixa manual e cancelamento mexem em dinheiro: Técnico não faz
+    Route::middleware('nivel:Administrador,Financeiro')->group(function () {
+        Route::post('/carnes/{id}/confirmar-pagamento', [AsaasCarneController::class, 'confirmarPagamento'])
+            ->name('carnes.confirmar');
 
-    Route::delete('/carnes/{id}/cancelar-parcela', [AsaasCarneController::class, 'cancelarParcela'])
-        ->name('carnes.cancelarParcela');
+        Route::delete('/carnes/{id}/cancelar-parcela', [AsaasCarneController::class, 'cancelarParcela'])
+            ->name('carnes.cancelarParcela');
 
-    Route::delete('/carnes/{id}', [AsaasCarneController::class, 'destroy'])
-        ->name('carnes.destroy');
+        Route::delete('/carnes/{id}', [AsaasCarneController::class, 'destroy'])
+            ->name('carnes.destroy');
+    });
 });
 
 Route::middleware([

@@ -75,6 +75,7 @@
                                         </a>
                                     @endif
 
+                                    @if(\App\Support\Permissao::financeiro())
                                     <form action="{{ route('carnes.destroy', $carne->id) }}" method="POST" style="display:inline;">
                                         @csrf
                                         @method('DELETE')
@@ -82,6 +83,7 @@
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

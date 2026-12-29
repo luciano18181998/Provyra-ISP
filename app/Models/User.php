@@ -41,4 +41,16 @@ class User extends Authenticatable
     {
         return $this->nivel === 'Tecnico';
     }
+
+    /** Senha da equipe: 8 ou mais caracteres, com letra e número. */
+    public static function regraSenha(): \Illuminate\Validation\Rules\Password
+    {
+        return \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers();
+    }
+
+    public const MSG_SENHA = [
+        'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
+        'password.letters' => 'A senha precisa ter pelo menos uma letra.',
+        'password.numbers' => 'A senha precisa ter pelo menos um número.',
+    ];
 }

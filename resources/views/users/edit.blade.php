@@ -48,7 +48,7 @@
 
                 <div class="form-group">
                     <label for="password">Nova Senha</label>
-                    <input type="password" name="password" id="password" class="form-control" placeholder="Deixe em branco para não alterar">
+                    <input type="password" name="password" id="password" class="form-control" placeholder="Deixe em branco para não alterar" minlength="8" autocomplete="new-password">
                     <small style="color: #64748b; font-size: 12px;">Deixe em branco para manter a senha atual</small>
                 </div>
             </div>

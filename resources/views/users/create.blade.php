@@ -47,7 +47,7 @@
 
                 <div class="form-group">
                     <label for="password">Senha <span class="required">*</span></label>
-                    <input type="password" name="password" id="password" class="form-control" placeholder="Mínimo 8 caracteres" required>
+                    <input type="password" name="password" id="password" class="form-control" placeholder="8 ou mais, com letra e número" minlength="8" autocomplete="new-password" required>
                 </div>
             </div>
 

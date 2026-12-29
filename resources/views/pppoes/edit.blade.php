@@ -53,12 +53,12 @@
 
                 <div class="form-group">
                     <label for="usuario">Usuário PPPoE <span class="required">*</span></label>
-                    <input type="text" name="usuario" id="usuario" class="form-control" value="{{ old('usuario', $pppoe->usuario) }}" required>
+                    <input type="text" name="usuario" id="usuario" class="form-control" value="{{ old('usuario', $pppoe->usuario) }}" required autocomplete="off" autocapitalize="none" spellcheck="false">
                 </div>
 
                 <div class="form-group">
                     <label for="senha">Senha PPPoE <span class="required">*</span></label>
-                    <input type="text" name="senha" id="senha" class="form-control" value="{{ old('senha', $pppoe->senha) }}" required>
+                    <input type="text" name="senha" id="senha" class="form-control" value="{{ old('senha', $pppoe->senha) }}" required autocomplete="off" autocapitalize="none" spellcheck="false">
                 </div>
             </div>
 

@@ -17,6 +17,14 @@ class Permissao
         return isset(self::CARGOS[$nivel]) && Ajustes::get('permissoes', 'whatsapp_' . $nivel) !== '0'; // padrão: liberado
     }
 
+    /** Dar baixa manual e cancelar cobrança: só Administrador e Financeiro (as rotas também conferem). */
+    public static function financeiro($usuario = null): bool
+    {
+        $usuario ??= auth()->user();
+
+        return $usuario && in_array(strtolower(trim((string) $usuario->nivel)), ['administrador', 'financeiro'], true);
+    }
+
     public static function whatsapp($usuario = null): bool
     {
         $usuario ??= auth()->user();

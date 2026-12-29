@@ -24,13 +24,12 @@ class ResetPasswordController extends Controller
         $request->validate([
             'token' => 'required',
             'email' => 'required|email',
-            'password' => 'required|confirmed|min:6',
+            'password' => ['required', 'confirmed', \App\Models\User::regraSenha()],
         ], [
             'email.*' => 'Informe um e-mail válido.',
             'password.required' => 'Digite a nova senha.',
             'password.confirmed' => 'As duas senhas não são iguais. Digite de novo.',
-            'password.min' => 'A senha precisa ter pelo menos 6 caracteres.',
-        ]);
+        ] + \App\Models\User::MSG_SENHA);
 
         $status = Password::reset(
             $request->only(

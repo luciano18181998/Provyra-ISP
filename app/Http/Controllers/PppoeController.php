@@ -29,10 +29,17 @@ class PppoeController extends Controller
         return view('pppoes.index', compact('pppoes', 'busca', 'total'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        // Por padrão só quem ainda não tem PPPoE; "todos" serve para o segundo ponto do mesmo cliente
+        $todos = $request->boolean('todos');
+        $escolhido = old('cliente_id');
+
         return view('pppoes.create', [
-            'clientes' => Cliente::all(),
+            'todos' => $todos,
+            'clientes' => Cliente::select('id', 'nome', 'cpf')->withCount('pppoe')
+                ->when(!$todos, fn ($q) => $q->where(fn ($w) => $w->doesntHave('pppoe')->when($escolhido, fn ($e) => $e->orWhere('id', $escolhido))))
+                ->orderBy('nome')->get(),
             'mikrotiks' => Mikrotik::all(),
             'rbplanos' => RBPlano::all(),
             'vlans' => Vlan::all(),
